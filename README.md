@@ -4,17 +4,25 @@ Static personal site built with Hugo. Content lives in Markdown, templates in Hu
 layouts, and assets in `static/`. The site deploys to GitHub Pages via CI.
 
 ## Requirements
-- Hugo (CI pins `0.162.1`).
-- Pandoc, and the Swift toolchain from Xcode's command line tools (resume PDFs are printed with the system WebKit; macOS only).
+- Hugo 0.168.0, the version CI pins in `.github/workflows/hugo.yml`.
+- Pandoc, and the Swift toolchain from Xcode's command line tools (PDFs are printed with the system WebKit; macOS only).
+- For the project tooling: Python 3.11+, and a Forgejo token (see Collecting Project Facts).
 
-## Project Structure
-- `content/`: Site content in Markdown (projects, about, resume).
-- `layouts/`: Hugo templates and shortcodes.
-- `static/`: Static assets (CSS, images, resume artifacts).
-- `public/`: Generated site output (do not edit by hand).
-- `content/resume/_index.md`, `content/resume-hpc/_index.md`: the public resume variants (automation, HPC). Each file is both the web page and the PDF source.
-- `private/`: gitignored, unpublished resume variants (`private/resume-<variant>.md`).
-- `scripts/`: `scan_projects.py` (find project pages to add or update), `collect_facts.py` (local fact files), `collect_stats.py` (Forgejo repo stats for the deploy workflow), and `forgejo.py` (shared API access).
+## Layout
+Everything in the repo, and what writes it. Folders marked *ignored* are local only.
+
+| Path | What it holds | Written by |
+|---|---|---|
+| `content/` | Site pages in Markdown. `content/resume*/_index.md` are the public resumes; their `resume_variant` front matter names the PDF built from them. | you |
+| `layouts/` | Hugo templates (`_default/` for every page kind, `projects/list.html` for the project grid, `index.html` for the home page), `partials/`, and `shortcodes/` (`contact`, `photocard`, `photogrid`, `tunnel-chart`). | you |
+| `static/` | Served as-is: `css/style.css`, `img/` (project media goes in `img/projects/<page-name>/`), and `resume/<variant>/<file_name>-Resume.pdf`. | you; `make resumes` writes the PDFs |
+| `data/` | `contact.toml` (contact details; the one place to change them), `project_activity.json` and `vplan_tunnel.json` (public site data). | you; `make site-data` writes the two JSON files |
+| `print/` | The PDF look and printer: `resume.css`, `letter.css` (layered on it for cover letters), `html2pdf.swift`. Not published. | you |
+| `scripts/` | `build_resumes.sh` and `expand_contact.py` (resumes), `letters.py` (cover letters and tracker), `collect_facts.py`, `scan_projects.py`, `site_data.py` and `forgejo.py` (project tooling). | you |
+| `private/` *ignored* | `contact.toml` (postal address), `resumes/<variant>/resume.md` with its PDF beside it, `share/<variant>/` (resumes with the address), `applications/<company>/<title>/` (one folder per cover letter). | you; the `make` targets write the PDFs and `applications/INDEX.md` |
+| `facts/` *ignored* | Per-repo facts and `DIGEST.md`, from private repos. | `make facts` |
+| `build/` *ignored* | `html2pdf`, compiled from `print/html2pdf.swift`. | `make` |
+| `public/` *ignored* | The built site. | `hugo` |
 
 ## Development
 Run the local server with live reload:
@@ -35,7 +43,7 @@ make resumes
 ```
 
 `scripts/build_resumes.sh` runs pandoc to standalone HTML with
-`static/resume/resume.css`, then `scripts/html2pdf.swift` (compiled once to
+`print/resume.css`, then `print/html2pdf.swift` (compiled once to
 `build/html2pdf`) prints it to a US Letter PDF. Every PDF is named after you
 (`Jack-Hannon-Resume.pdf`, from `file_name` in `data/contact.toml`), so each
 variant gets its own folder:
@@ -44,10 +52,14 @@ variant gets its own folder:
 |---|---|---|
 | automation (site "Resume") | `content/resume/_index.md` | `static/resume/automation/` |
 | hpc | `content/resume-hpc/_index.md` | `static/resume/hpc/` |
-| any private variant | `private/resume-<variant>.md` | `private/resumes/<variant>/` |
+| any private variant | `private/resumes/<variant>/resume.md` | the same folder |
+
+A new public variant is a new `content/<section>/_index.md` with `layout: "resume"` and
+`resume_variant: "<name>"` in its front matter; a new private one is a new folder under
+`private/resumes/`.
 
 The look (Charter, embedded in the PDF so it shows the same everywhere, with a navy
-accent) is in `static/resume/resume.css`; cover letters use it too.
+accent) is in `print/resume.css`; cover letters use it too, with `print/letter.css` on top.
 
 Commit the regenerated public PDFs; the site links to them. Nothing under
 `private/` is tracked or published.
@@ -79,12 +91,14 @@ make applications                                           # tracker table; als
 ```
 
 Paste only the body of the letter into `letter.md`, below the marker line. The
-header (name, address, phone, email), date, company, role line, greeting and
+header (name, location, phone, email), date, company, role line, greeting and
 sign-off are added when it is built, in the resume style with wider margins.
+`job.toml` can override the location for one letter, and `street_address = true`
+adds the postal address from `private/contact.toml` when a posting asks for it.
 Track each application in its `job.toml`: status (drafted, applied,
 interviewing, offer, rejected, withdrawn), date applied, which resume you sent,
-the posting link, a named recipient, and notes. Name and signature come from
-`data/contact.toml`, the address from `private/contact.toml`.
+the posting link, a named recipient, and notes. Name, signature and file name come from
+`data/contact.toml`.
 
 ## Finding Stale or Missing Project Pages
 ```bash
@@ -157,10 +171,9 @@ so unfinished projects remain clean.
 CI runs on pushes to `main` and deploys to GitHub Pages using the workflow in
 `.github/workflows/hugo.yml`.
 
-`.forgejo/workflows/deploy.yml` is the planned path from the LAN Forgejo instance
-(`fed.home.vplan`): a self-hosted runner collects project repo stats into
-`data/project_stats.json`, then pushes to GitHub. It needs the runner registered
-plus `FORGEJO_TOKEN` and `GITHUB_PAT` repository secrets.
+`main` is pushed to both the LAN Forgejo (`fedorigin`) and GitHub (`origin`); only
+the GitHub push deploys. Project data on the site comes from `make facts` and
+`make site-data`, run locally and committed.
 
 ## Contributing Notes
 - Keep content files in lowercase, hyphenated names (e.g., `content/projects/myvm.md`).

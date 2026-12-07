@@ -1,14 +1,14 @@
 #!/usr/bin/env bash
 # Builds every resume to PDF with one renderer: contact placeholders filled from
-# data/contact.toml, pandoc to standalone HTML, then the system WebKit
-# (scripts/html2pdf.swift) to US Letter PDF.
+# data/contact.toml, pandoc to standalone HTML styled by print/resume.css, then the
+# system WebKit (print/html2pdf.swift, compiled to build/html2pdf) to US Letter PDF.
 #
 # Each PDF is named after the person (<file_name>-Resume.pdf, from data/contact.toml),
-# so every variant gets its own folder.
-#
-# Normal build: public variants come from content/ and land in static/resume/<variant>/,
-# where the site links to them; private variants come from the gitignored private/
-# folder and land in private/resumes/<variant>/. No postal address is ever included.
+# so every variant gets its own folder:
+#   public:  content/<section>/_index.md with `resume_variant: "<variant>"` in its front
+#            matter -> static/resume/<variant>/, where the site's Download button points
+#   private: private/resumes/<variant>/resume.md -> the same folder (gitignored)
+# No postal address is ever included.
 #
 # --share: every variant, public and private, is built with the postal address from
 # private/contact.toml into private/share/<variant>/ (gitignored), for sending to one person.
@@ -16,7 +16,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 html2pdf=${1:-build/html2pdf}
 mode=${2:-}
-css=static/resume/resume.css
+css=print/resume.css
 pdf=$(python3 -c 'import tomllib; print(tomllib.load(open("data/contact.toml", "rb"))["file_name"])')-Resume.pdf
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
@@ -37,11 +37,12 @@ build() {  # variant source output-root
   echo "built $out/$pdf"
 }
 
-build automation content/resume/_index.md static/resume
-build hpc content/resume-hpc/_index.md static/resume
+for md in content/*/_index.md; do
+  variant=$(sed -n 's/^resume_variant: *"\{0,1\}\([a-z0-9-]*\)"\{0,1\} *$/\1/p' "$md")
+  [ -n "$variant" ] && build "$variant" "$md" static/resume
+done
 
-for md in private/resume-*.md; do
+for md in private/resumes/*/resume.md; do
   [ -e "$md" ] || continue
-  variant=$(basename "$md" .md)
-  build "${variant#resume-}" "$md" private/resumes
+  build "$(basename "$(dirname "$md")")" "$md" private/resumes
 done

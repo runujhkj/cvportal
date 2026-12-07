@@ -1,10 +1,14 @@
-.DS_Store
-static/.DS_Store
+# Built output: the site (hugo), the compiled PDF printer (make), Hugo's lock file
+public/
+build/
 .hugo_build.lock
-public
+
+# Local only: private resumes, contact address, cover letters (private/), repo facts (facts/)
+private/
+facts/
+
+# Editor and agent settings, OS and Python droppings
 AGENTS.md
 .claude
-facts/
+.DS_Store
 __pycache__/
-private/
-build/

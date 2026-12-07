@@ -1,5 +1,7 @@
 ---
 title: "Resume"
+layout: "resume"
+resume_variant: "automation"
 ---
 
 # Jeffrey "Jack" Hannon Jr.

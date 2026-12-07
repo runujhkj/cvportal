@@ -1,5 +1,7 @@
 ---
 title: "Resume (HPC Systems)"
+layout: "resume"
+resume_variant: "hpc"
 ---
 
 # Jeffrey "Jack" Hannon Jr.

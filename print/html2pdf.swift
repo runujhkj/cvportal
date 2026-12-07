@@ -1,5 +1,5 @@
 // Print an HTML file to a paginated US Letter PDF with the system WebKit.
-// usage: swift scripts/html2pdf.swift IN.html OUT.pdf [vertical-margin-in] [horizontal-margin-in]
+// usage: swift print/html2pdf.swift IN.html OUT.pdf [vertical-margin-in] [horizontal-margin-in]
 //
 // WebKit prints at 72 CSS px per inch where browsers use 96, and also lays the
 // page out 1.25x wider than the printable area and shrinks it by 0.8. To match a

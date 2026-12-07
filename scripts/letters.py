@@ -23,7 +23,7 @@ ROOT = Path(__file__).resolve().parent.parent
 APPS = Path(os.environ.get("CVPORTAL_APPLICATIONS", ROOT / "private" / "applications"))
 PRIVATE_CONTACT = Path(os.environ.get("CVPORTAL_PRIVATE_CONTACT", ROOT / "private" / "contact.toml"))
 HTML2PDF = ROOT / "build" / "html2pdf"
-CSS = [ROOT / "static" / "resume" / "resume.css", ROOT / "scripts" / "letter.css"]
+CSS = [ROOT / "print" / "resume.css", ROOT / "print" / "letter.css"]
 STATUSES = ("drafted", "applied", "interviewing", "offer", "rejected", "withdrawn")
 BODY_MARKER = "<!-- Paste the body of the letter below this line. -->"
 

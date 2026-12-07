@@ -1,6 +1,6 @@
 {{- /* Weekly WireGuard tunnel reliability from data/vplan_tunnel.json (scripts/site_data.py):
        two small bar charts on their own zero-based scales, plus the numbers as a table. */ -}}
-{{- $weeks := site.Data.vplan_tunnel.weeks -}}
+{{- $weeks := hugo.Data.vplan_tunnel.weeks -}}
 {{- $charts := slice
       (dict "key" "stalled_min_per_hour" "title" "Minutes stalled per hour on the tunnel" "unit" "min/h")
       (dict "key" "restarts_per_hour" "title" "Watchdog restarts per hour" "unit" "/h") -}}

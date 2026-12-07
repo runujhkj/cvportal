@@ -2,7 +2,7 @@
 {{- $parts := slice -}}
 {{- range split (.Get 0) "," -}}
   {{- $field := trim . " " -}}
-  {{- with index site.Data.contact $field -}}
+  {{- with index hugo.Data.contact $field -}}
     {{- if eq $field "email" -}}{{- $parts = $parts | append (printf "[%s](mailto:%s)" . .) -}}
     {{- else if in (slice "github" "website") $field -}}{{- $parts = $parts | append (printf "[%s](https://%s)" . .) -}}
     {{- else -}}{{- $parts = $parts | append . -}}{{- end -}}

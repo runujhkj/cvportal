@@ -1,5 +1,7 @@
 baseURL = "https://runujhkj.github.io/cvportal/"
-languageCode = "en-us"
+locale = "en-US"
+# No tags or categories are used, so Hugo builds no taxonomy pages.
+disableKinds = ["taxonomy", "term"]
 title = "Jack — Linux & HPC Systems"
 
 [params]

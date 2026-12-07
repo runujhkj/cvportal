@@ -1,0 +1,14 @@
+{{ define "main" }}
+<section class="content">
+  {{- /* The PDF is built from this same page by scripts/build_resumes.sh into static/resume/<resume_variant>/. */}}
+  <p>
+    <a class="btn" href="{{ printf "resume/%s/%s-Resume.pdf" .Params.resume_variant hugo.Data.contact.file_name | absURL }}" target="_blank" rel="noopener">
+      Download PDF
+    </a>
+  </p>
+
+  {{ with .Content }}
+    {{ . }}
+  {{ end }}
+</section>
+{{ end }}

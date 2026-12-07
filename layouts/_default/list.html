@@ -1,9 +1,12 @@
 {{ define "main" }}
-<h1>{{ .Title }}</h1>
-{{ with .Content }}<div class="content">{{ . }}</div>{{ end }}
+<section class="content">
+  <h1>{{ .Title }}</h1>
+  {{ with .Content }}{{ . }}{{ end }}
+</section>
 
+{{ with .Pages }}
 <div class="card-grid">
-  {{ range .Pages }}
+  {{ range . }}
     <article class="card">
       <h2><a href="{{ .RelPermalink }}">{{ .Title }}</a></h2>
       {{ with .Params.status }}<span class="badge">{{ . }}</span>{{ end }}
@@ -14,4 +17,5 @@
     </article>
   {{ end }}
 </div>
+{{ end }}
 {{ end }}

@@ -2,10 +2,10 @@
 
 HTML2PDF := build/html2pdf
 
-$(HTML2PDF): scripts/html2pdf.swift
+$(HTML2PDF): print/html2pdf.swift
 	mkdir -p build && swiftc -O $< -o $@
 
-# Every resume, public and private, through one renderer. See scripts/build_resumes.sh.
+# Every resume, public and private, through one renderer (print/). See scripts/build_resumes.sh.
 resumes: $(HTML2PDF)
 	scripts/build_resumes.sh $(HTML2PDF)
 

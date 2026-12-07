@@ -12,7 +12,7 @@ On my own time I build similar things at smaller scale: a self-hosted LLM and ge
 
 ## Photos
 
-<div class="about-photo-grid">
+{{< photogrid >}}
 
 {{< photocard
     src="img/about/me.jpg"
@@ -26,7 +26,7 @@ On my own time I build similar things at smaller scale: a self-hosted LLM and ge
     caption="What I look like standing next to the most important thing in my life."
 >}}
 
-</div>
+{{< /photogrid >}}
 
 ---
 
