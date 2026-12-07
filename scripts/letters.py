@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
 """Cover letters and an application tracker, all under the gitignored private/applications/.
 
+  letters.py save COMPANY TITLE [LINK]  keep a posting you are weighing: job.toml only, status "saved"
   letters.py new COMPANY TITLE   make private/applications/<company>/<title>/ with job.toml and letter.md
+                                 (on a saved posting, adds letter.md and moves it to "drafted")
   letters.py build [FOLDER...]   build each letter.md into <Name>-Cover-Letter.pdf beside it, styled like the resumes
   letters.py list                print the tracker and write private/applications/INDEX.md
 
@@ -24,7 +26,7 @@ APPS = Path(os.environ.get("CVPORTAL_APPLICATIONS", ROOT / "private" / "applicat
 PRIVATE_CONTACT = Path(os.environ.get("CVPORTAL_PRIVATE_CONTACT", ROOT / "private" / "contact.toml"))
 HTML2PDF = ROOT / "build" / "html2pdf"
 CSS = [ROOT / "print" / "resume.css", ROOT / "print" / "letter.css"]
-STATUSES = ("drafted", "applied", "interviewing", "offer", "rejected", "withdrawn")
+STATUSES = ("saved", "drafted", "applied", "interviewing", "offer", "rejected", "withdrawn")
 BODY_MARKER = "<!-- Paste the body of the letter below this line. -->"
 
 
@@ -35,10 +37,14 @@ JOB_TEMPLATE = '''# One application. Edit freely; `make applications` reads this
 company = "{company}"
 title = "{title}"
 created = {today}
-status = "drafted"        # {statuses}
+status = "{status}"        # {statuses}
 applied = ""              # date you sent it, e.g. "2026-11-10"
 resume = ""               # which resume variant you sent: automation, hpc, hardware, logistics
-link = ""                 # job posting URL
+link = "{link}"                 # job posting URL
+where = ""                # site or area, e.g. "Hillsboro, on site"
+pay = ""                  # as posted, e.g. "$33-61/hr"
+have = ""                 # requirements you meet
+missing = ""              # requirements you don't, or aren't sure of
 recipient = ""            # a named person, if the posting gives one
 greeting = "Dear Hiring Manager,"
 letter_date = ""          # date printed on the letter; empty means the day it is built
@@ -73,14 +79,23 @@ def jobs():
     return sorted(p.parent for p in APPS.glob("*/*/job.toml"))
 
 
-def cmd_new(company, title):
+def cmd_new(company, title, saved=False, link=""):
     folder = APPS / slug(company) / slug(title)
-    if (folder / "job.toml").exists():
-        sys.exit(f"already exists: {rel(folder)}")
-    folder.mkdir(parents=True, exist_ok=True)
-    esc = lambda s: s.replace("\\", "\\\\").replace('"', '\\"')
-    (folder / "job.toml").write_text(JOB_TEMPLATE.format(
-        company=esc(company), title=esc(title), today=date.today().isoformat(), statuses=", ".join(STATUSES)))
+    job_file = folder / "job.toml"
+    if job_file.exists():
+        if saved or (folder / "letter.md").exists():
+            sys.exit(f"already exists: {rel(folder)}")
+        # A saved posting you've decided to apply to: give it a letter and move it on.
+        job_file.write_text(re.sub(r'^status = "saved"', 'status = "drafted"', job_file.read_text(), flags=re.M))
+    else:
+        folder.mkdir(parents=True, exist_ok=True)
+        esc = lambda s: s.replace("\\", "\\\\").replace('"', '\\"')
+        job_file.write_text(JOB_TEMPLATE.format(
+            company=esc(company), title=esc(title), link=esc(link), today=date.today().isoformat(),
+            status="saved" if saved else "drafted", statuses=", ".join(STATUSES)))
+    if saved:
+        print(f"saved {rel(folder)}/job.toml  (fill in where, pay, have, missing; `make letter` when you apply)")
+        return
     (folder / "letter.md").write_text(LETTER_TEMPLATE.format(company=company, title=title))
     print(f"created {rel(folder)}/  (paste the letter into letter.md, then: make letters)")
 
@@ -93,6 +108,8 @@ def letter_markdown(folder):
     address = load_toml(PRIVATE_CONTACT).get("address", "").strip() if job.get("street_address") else ""
     if "FILL IN" in address:
         address = ""
+    if not (folder / "letter.md").exists():
+        return None
     raw = (folder / "letter.md").read_text(encoding="utf-8")
     body = raw.split(BODY_MARKER, 1)[-1].strip()
     if not body:
@@ -130,7 +147,8 @@ def cmd_build(folders):
         for folder in targets:
             md = letter_markdown(folder)
             if md is None:
-                print(f"skipped {rel(folder)}/ (letter.md has no body yet)")
+                if (folder / "letter.md").exists():
+                    print(f"skipped {rel(folder)}/ (letter.md has no body yet)")
                 continue
             src, html = Path(tmp, "letter.md"), Path(tmp, "letter.html")
             src.write_text(md, encoding="utf-8")
@@ -149,11 +167,12 @@ def cmd_list(quiet=False):
     for folder in jobs():
         job = load_toml(folder / "job.toml")
         pdf = folder / pdf_name()
+        letter = "yes" if pdf.exists() else ("no" if (folder / "letter.md").exists() else "-")
         rows.append((str(job.get("created", "")), str(job.get("applied", "")) or "-", job.get("status", ""),
-                     job.get("company", ""), job.get("title", ""), job.get("resume", "") or "-",
-                     "yes" if pdf.exists() else "no", str(folder.relative_to(APPS))))
+                     job.get("company", ""), job.get("title", ""), job.get("pay", "") or "-",
+                     job.get("resume", "") or "-", letter, str(folder.relative_to(APPS))))
     rows.sort(key=lambda r: r[0], reverse=True)
-    header = ("Created", "Applied", "Status", "Company", "Title", "Resume", "Letter", "Folder")
+    header = ("Created", "Applied", "Status", "Company", "Title", "Pay", "Resume", "Letter", "Folder")
     APPS.mkdir(parents=True, exist_ok=True)
     md = ["# Applications", "", "Generated by `make applications`; edit each job.toml, not this file.", "",
           "| " + " | ".join(header) + " |", "|" + "---|" * len(header)]
@@ -173,9 +192,13 @@ def cmd_list(quiet=False):
 
 def main():
     args = sys.argv[1:]
-    if not args or args[0] not in ("new", "build", "list"):
+    if not args or args[0] not in ("save", "new", "build", "list"):
         sys.exit(__doc__)
-    if args[0] == "new":
+    if args[0] == "save":
+        if len(args) not in (3, 4) or not all(a.strip() for a in args[1:3]):
+            sys.exit('usage: make save COMPANY="Company" TITLE="Job title" LINK="https://..."')
+        cmd_new(args[1].strip(), args[2].strip(), saved=True, link=(args[3].strip() if len(args) == 4 else ""))
+    elif args[0] == "new":
         if len(args) != 3 or not all(a.strip() for a in args[1:]):
             sys.exit('usage: make letter COMPANY="Company" TITLE="Job title"')
         cmd_new(args[1].strip(), args[2].strip())

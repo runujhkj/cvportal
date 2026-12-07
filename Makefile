@@ -1,4 +1,4 @@
-.PHONY: resumes share-resumes letter letters applications serve scan facts site-data forgejo-check
+.PHONY: resumes share-resumes save letter letters applications serve scan facts site-data forgejo-check
 
 HTML2PDF := build/html2pdf
 
@@ -15,6 +15,9 @@ share-resumes: $(HTML2PDF)
 	scripts/build_resumes.sh $(HTML2PDF) --share
 
 # Cover letters and the application tracker, all under the gitignored private/applications/.
+save:
+	@python3 scripts/letters.py save "$(COMPANY)" "$(TITLE)" "$(LINK)"
+
 letter:
 	@python3 scripts/letters.py new "$(COMPANY)" "$(TITLE)"
 

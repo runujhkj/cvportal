@@ -85,6 +85,7 @@ which is gitignored. The site and `make resumes` never include it.
 Everything here lives in `private/applications/`, which is gitignored.
 
 ```bash
+make save COMPANY="Acme" TITLE="Data Center Technician" LINK="https://..."  # keep a posting you are weighing (status "saved", no letter)
 make letter COMPANY="Acme" TITLE="Data Center Technician"   # new folder: private/applications/acme/data-center-technician/
 make letters                                                # build every letter.md into <Name>-Cover-Letter.pdf
 make applications                                           # tracker table; also writes private/applications/INDEX.md
@@ -95,7 +96,9 @@ header (name, location, phone, email), date, company, role line, greeting and
 sign-off are added when it is built, in the resume style with wider margins.
 `job.toml` can override the location for one letter, and `street_address = true`
 adds the postal address from `private/contact.toml` when a posting asks for it.
-Track each application in its `job.toml`: status (drafted, applied,
+A saved posting records where it is, the pay, and which requirements you meet
+(`have`) or don't (`missing`); `make letter` on it later adds the letter and moves it
+to drafted. Track each application in its `job.toml`: status (saved, drafted, applied,
 interviewing, offer, rejected, withdrawn), date applied, which resume you sent,
 the posting link, a named recipient, and notes. Name, signature and file name come from
 `data/contact.toml`.
