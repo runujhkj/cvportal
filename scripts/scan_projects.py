@@ -48,7 +48,7 @@ def days_between(a, b):
 def local_rows(pages, me):
     rows = []
     roots = [r for r in (PROJECTS_DIR, LOCALLM_APPS_DIR, DEFUNCT_DIR) if r.is_dir()]
-    for d in sorted((p for r in roots for p in r.iterdir() if (p / ".git").exists()), key=lambda p: p.name.lower()):
+    for d in sorted((p for r in roots for p in r.iterdir() if (p / ".git").exists() and not p.is_symlink()), key=lambda p: p.name.lower()):
         if d.resolve() == REPO_ROOT:
             continue
         last = git(d, "log", "-1", "--format=%cs")

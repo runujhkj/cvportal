@@ -236,7 +236,7 @@ def digest(all_facts):
 
 def local_repos():
     roots = [d for d in (PROJECTS_DIR, LOCALLM_APPS_DIR, DEFUNCT_DIR) if d.is_dir()]
-    return sorted((p for root in roots for p in root.iterdir() if (p / ".git").exists()), key=lambda p: p.name.lower())
+    return sorted((p for root in roots for p in root.iterdir() if (p / ".git").exists() and not p.is_symlink()), key=lambda p: p.name.lower())
 
 
 def main():

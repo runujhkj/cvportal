@@ -18,9 +18,9 @@ Everything in the repo, and what writes it. Folders marked *ignored* are local o
 | `static/` | Served as-is: `css/style.css`, `img/` (project media goes in `img/projects/<page-name>/`), and `resume/<variant>/<file_name>-Resume.pdf`. | you; `make resumes` writes the PDFs |
 | `data/` | `contact.toml` (contact details; the one place to change them), `project_activity.json` and `vplan_tunnel.json` (public site data). | you; `make site-data` writes the two JSON files |
 | `print/` | The PDF look and printer: `resume.css`, `letter.css` (layered on it for cover letters), `html2pdf.swift`. Not published. | you |
-| `scripts/` | `build_resumes.sh` and `expand_contact.py` (resumes), `letters.py` (cover letters and tracker), `collect_facts.py`, `scan_projects.py`, `site_data.py` and `forgejo.py` (project tooling). | you |
-| `private/` *ignored* | `contact.toml` (postal address), `resumes/<variant>/resume.md` with its PDF beside it, `share/<variant>/` (resumes with the address), `applications/<company>/<title>/` (one folder per cover letter). | you; the `make` targets write the PDFs and `applications/INDEX.md` |
-| `facts/` *ignored* | Per-repo facts and `DIGEST.md`, from private repos. | `make facts` |
+| `scripts/` | `studio.py` and `studio.html` (the editor), `resume_compose.py` (resume library), `frontmatter.py` (page front matter), `build_resumes.sh` and `expand_contact.py` (resumes), `letters.py` (cover letters and tracker), `collect_facts.py`, `scan_projects.py`, `site_data.py` and `forgejo.py` (project tooling). | you |
+| `private/` *ignored* | `contact.toml` (postal address), `resumes/library.toml` (the resume library), `resumes/<variant>/resume.md` with its PDF beside it, `share/<variant>/` (resumes with the address), `applications/<company>/<title>/` (one folder per cover letter). | you; the `make` targets write the PDFs and `applications/INDEX.md` |
+| `facts/` *ignored* | Per-repo facts and `DIGEST.md`, from private repos; `review/<page>.md` notes comparing a page with its repo. | `make facts`; review notes by hand or an agent |
 | `build/` *ignored* | `html2pdf`, compiled from `print/html2pdf.swift`. | `make` |
 | `public/` *ignored* | The built site. | `hugo` |
 
@@ -35,8 +35,25 @@ Build the production site:
 hugo --minify
 ```
 
+## Studio
+```bash
+make studio
+```
+
+A local editor at http://127.0.0.1:1314 (this machine only; Ctrl-C stops it):
+
+- **Projects**: every page in `content/projects/`, its text and settings editable, beside
+  its repo facts (`make facts`) and any review notes in `facts/review/<page>.md`. Save
+  writes the page file; commit it as usual.
+- **Resumes**: the resume library, `private/resumes/library.toml`. Every job, project and
+  skill line lives there once; each variant ticks which of them it shows, in what order.
+  Text edits are shared by every variant. Items marked *unverified* (like the June 2026
+  resume's material) are offered but never switched on for you. "Save & build PDFs" writes
+  every variant and reports its page count.
+
 ## Resume Workflow
-Every resume, public or private, is one Markdown file and is built the same way:
+Every resume is composed from `private/resumes/library.toml` (see Studio) into one
+Markdown file, and every one is built the same way:
 
 ```bash
 make resumes
@@ -54,9 +71,11 @@ variant gets its own folder:
 | hpc | `content/resume-hpc/_index.md` | `static/resume/hpc/` |
 | any private variant | `private/resumes/<variant>/resume.md` | the same folder |
 
-A new public variant is a new `content/<section>/_index.md` with `layout: "resume"` and
-`resume_variant: "<name>"` in its front matter; a new private one is a new folder under
-`private/resumes/`.
+Those Markdown files are generated: change resumes in the studio or the library, not
+there. A variant's `target` decides where it goes: `content/<section>/_index.md` makes it
+public (the page gets `layout: "resume"` and `resume_variant`), and
+`private/resumes/<name>/resume.md` keeps it private. Without a library, `make resumes`
+builds the Markdown files as they are.
 
 The look (Charter, embedded in the PDF so it shows the same everywhere, with a navy
 accent) is in `print/resume.css`; cover letters use it too, with `print/letter.css` on top.

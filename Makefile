@@ -1,17 +1,21 @@
-.PHONY: resumes share-resumes save letter letters applications serve scan facts site-data forgejo-check
+.PHONY: compose resumes share-resumes studio save letter letters applications serve scan facts site-data forgejo-check
 
 HTML2PDF := build/html2pdf
 
 $(HTML2PDF): print/html2pdf.swift
 	mkdir -p build && swiftc -O $< -o $@
 
+# Write each resume's Markdown from private/resumes/library.toml (skipped if there is none).
+compose:
+	python3 scripts/resume_compose.py
+
 # Every resume, public and private, through one renderer (print/). See scripts/build_resumes.sh.
-resumes: $(HTML2PDF)
+resumes: $(HTML2PDF) compose
 	scripts/build_resumes.sh $(HTML2PDF)
 
 # The same resumes with the postal address from private/contact.toml, into private/share/.
 # Nothing it writes is tracked or published.
-share-resumes: $(HTML2PDF)
+share-resumes: $(HTML2PDF) compose
 	scripts/build_resumes.sh $(HTML2PDF) --share
 
 # Cover letters and the application tracker, all under the gitignored private/applications/.
@@ -29,6 +33,10 @@ applications:
 
 serve:
 	hugo server --port 1313
+
+# Edit project pages and compose resumes in the browser: http://127.0.0.1:1314
+studio: $(HTML2PDF)
+	python3 scripts/studio.py
 
 scan:
 	python3 scripts/scan_projects.py

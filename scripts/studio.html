@@ -1,0 +1,334 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>cvportal studio</title>
+<style>
+  :root {
+    --bg: #f6f7f9; --panel: #ffffff; --text: #1d2430; --muted: #5d6879; --line: #dde2ea;
+    --accent: #1f3a5f; --accent-soft: #e6edf6; --warn: #8a5a00; --warn-soft: #fff4dc; --bad: #9b1c1c;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #0f141b; --panel: #161d27; --text: #e3e8ef; --muted: #98a3b3; --line: #2a3442;
+            --accent: #8db4e8; --accent-soft: #1d2a3b; --warn: #f2c46d; --warn-soft: #3a2f16; --bad: #f08a8a; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 14px/1.45 -apple-system, system-ui, "Segoe UI", sans-serif; background: var(--bg); color: var(--text); }
+  header { display: flex; gap: 1rem; align-items: center; padding: .6rem 1rem; border-bottom: 1px solid var(--line); background: var(--panel); position: sticky; top: 0; z-index: 2; }
+  header h1 { font-size: 1rem; margin: 0 1rem 0 0; }
+  .tab { border: 0; background: none; color: var(--muted); font: inherit; padding: .35rem .7rem; border-radius: 6px; cursor: pointer; }
+  .tab.on { background: var(--accent-soft); color: var(--text); font-weight: 600; }
+  #status { margin-left: auto; color: var(--muted); font-size: 13px; }
+  main { padding: 1rem; }
+  .cols { display: grid; gap: 1rem; align-items: start; }
+  .projects { grid-template-columns: 220px minmax(0, 1fr) minmax(0, 420px); }
+  .resumes { grid-template-columns: minmax(0, 1fr) minmax(0, 460px); }
+  @media (max-width: 1100px) { .projects, .resumes { grid-template-columns: 1fr; } }
+  .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 1rem; }
+  .sticky { position: sticky; top: 60px; max-height: calc(100vh - 76px); overflow: auto; }
+  .list button { display: block; width: 100%; text-align: left; border: 0; background: none; color: var(--text); font: inherit; padding: .4rem .5rem; border-radius: 6px; cursor: pointer; }
+  .list button:hover { background: var(--accent-soft); }
+  .list button.on { background: var(--accent-soft); font-weight: 600; }
+  .list small { display: block; color: var(--muted); font-weight: 400; }
+  label { display: block; font-weight: 600; margin: .8rem 0 .25rem; }
+  label small { font-weight: 400; color: var(--muted); }
+  input[type=text], input[type=number], textarea, select { width: 100%; font: inherit; color: var(--text); background: var(--bg); border: 1px solid var(--line); border-radius: 6px; padding: .4rem .5rem; }
+  textarea { resize: vertical; min-height: 2.4rem; }
+  .row { display: flex; gap: .5rem; align-items: flex-start; }
+  .row > * { flex: 1; }
+  .row > .tight { flex: 0 0 auto; }
+  .btn { font: inherit; border: 1px solid var(--line); background: var(--panel); color: var(--text); border-radius: 6px; padding: .35rem .7rem; cursor: pointer; }
+  .btn.primary { background: var(--accent); color: var(--panel); border-color: var(--accent); }
+  .btn.small { padding: .1rem .45rem; font-size: 12px; }
+  .btn:disabled { opacity: .5; cursor: default; }
+  .item { display: grid; grid-template-columns: auto 1fr auto; gap: .5rem; align-items: start; margin: .35rem 0; }
+  .item.off textarea { opacity: .55; }
+  .flag { display: inline-block; font-size: 11px; padding: 0 .35rem; border-radius: 4px; background: var(--warn-soft); color: var(--warn); margin-left: .3rem; font-weight: 600; }
+  .note { font-size: 12px; color: var(--warn); margin: .15rem 0 0; }
+  .meta { color: var(--muted); font-size: 12px; }
+  .entry { border: 1px solid var(--line); border-radius: 8px; padding: .6rem .7rem; margin: .5rem 0; }
+  .section { border-left: 3px solid var(--accent-soft); padding-left: .8rem; margin: 1rem 0; }
+  h2 { font-size: 1.05rem; margin: 0 0 .5rem; }
+  h3 { font-size: .95rem; margin: 1rem 0 .4rem; }
+  pre { white-space: pre-wrap; word-break: break-word; font: 12px/1.45 ui-monospace, Menlo, monospace; background: var(--bg); border: 1px solid var(--line); border-radius: 6px; padding: .6rem; margin: .4rem 0; }
+  details summary { cursor: pointer; font-weight: 600; margin: .6rem 0 .3rem; }
+  .pages { margin: .5rem 0; }
+  .pages .over { color: var(--bad); font-weight: 600; }
+  .controls { display: flex; gap: .35rem; flex-wrap: wrap; }
+</style>
+</head>
+<body>
+<header>
+  <h1>cvportal studio</h1>
+  <button class="tab on" data-tab="projects">Projects</button>
+  <button class="tab" data-tab="resumes">Resumes</button>
+  <span id="status"></span>
+</header>
+<main id="main"></main>
+<script>
+const $ = (sel, el = document) => el.querySelector(sel);
+const h = (tag, attrs = {}, ...kids) => {
+  const el = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    if (k.startsWith("on")) el.addEventListener(k.slice(2), v);
+    else if (k === "value") el.value = v ?? "";
+    else if (k === "checked" || k === "disabled") el[k] = !!v;
+    else if (v !== undefined && v !== null && v !== false) el.setAttribute(k, v);
+  }
+  for (const kid of kids.flat()) if (kid !== null && kid !== undefined && kid !== false) el.append(kid);
+  return el;
+};
+const api = async (path, opts = {}) => {
+  const r = await fetch(path, { ...opts, headers: { "Content-Type": "application/json" } });
+  const kind = r.headers.get("Content-Type") || "";
+  const body = kind.includes("json") ? await r.json() : await r.text();
+  if (!r.ok) throw new Error(body.error || r.statusText);
+  return body;
+};
+const status = (text, bad) => { const s = $("#status"); s.textContent = text; s.style.color = bad ? "var(--bad)" : ""; };
+const grow = ta => { ta.style.height = "auto"; ta.style.height = (ta.scrollHeight + 2) + "px"; };
+const area = (value, oninput, rows = 2) => {
+  const ta = h("textarea", { rows, value, oninput: e => { grow(e.target); oninput(e.target.value); } });
+  requestAnimationFrame(() => grow(ta));
+  return ta;
+};
+
+let tab = "projects", dirty = false;
+const setDirty = v => { dirty = v; status(v ? "Unsaved changes" : ""); };
+window.addEventListener("beforeunload", e => { if (dirty) { e.preventDefault(); e.returnValue = ""; } });
+document.querySelectorAll(".tab").forEach(b => b.addEventListener("click", () => {
+  if (dirty && !confirm("Discard unsaved changes?")) return;
+  setDirty(false);
+  tab = b.dataset.tab;
+  document.querySelectorAll(".tab").forEach(x => x.classList.toggle("on", x === b));
+  tab === "projects" ? loadProjects() : loadResumes();
+}));
+
+/* ---------- Projects ---------- */
+const STATUSES = ["Active", "In development", "Prototype", "Submitted", "Paused", "Merged"];
+const KNOWN = ["title", "status", "featured", "draft", "summary", "tech", "problem", "approach", "current", "next", "repo_status"];
+let projects = [], current = null;
+
+async function loadProjects(keep) {
+  projects = await api("/api/projects");
+  current = projects.find(p => p.slug === (keep || current?.slug)) || projects[0];
+  renderProjects();
+}
+
+function listEditor(arr, onchange) {
+  const box = h("div");
+  const draw = () => {
+    box.replaceChildren(...arr.map((text, i) => h("div", { class: "item" },
+      h("span", { class: "meta" }, String(i + 1)),
+      area(text, v => { arr[i] = v; onchange(); }),
+      h("div", { class: "controls" },
+        h("button", { class: "btn small", title: "Up", disabled: i === 0, onclick: () => { [arr[i - 1], arr[i]] = [arr[i], arr[i - 1]]; onchange(); draw(); } }, "↑"),
+        h("button", { class: "btn small", title: "Down", disabled: i === arr.length - 1, onclick: () => { [arr[i + 1], arr[i]] = [arr[i], arr[i + 1]]; onchange(); draw(); } }, "↓"),
+        h("button", { class: "btn small", title: "Remove", onclick: () => { arr.splice(i, 1); onchange(); draw(); } }, "✕")))),
+      h("button", { class: "btn small", onclick: () => { arr.push(""); onchange(); draw(); } }, "+ add"));
+  };
+  draw();
+  return box;
+}
+
+function renderProjects() {
+  const p = current, f = p.front;
+  const changed = () => setDirty(true);
+  const extra = Object.fromEntries(Object.entries(f).filter(([k]) => !KNOWN.includes(k)));
+  let extraText = JSON.stringify(extra, null, 2);
+  for (const k of ["current", "next"]) if (!Array.isArray(f[k])) f[k] = f[k] ? [f[k]] : [];
+
+  const list = h("nav", { class: "panel sticky list" }, projects.map(x => h("button", {
+    class: x === p ? "on" : "", onclick: () => { if (dirty && !confirm("Discard unsaved changes?")) return; setDirty(false); current = x; renderProjects(); }
+  }, x.front.title?.split(" — ")[0] || x.slug, x.review ? h("span", { class: "flag" }, "review") : "",
+     h("small", {}, `${x.front.status || "—"}${x.last_active ? " · " + x.last_active : ""}${x.front.draft ? " · draft" : ""}`))));
+
+  const save = async () => {
+    try {
+      const front = {};
+      for (const k of KNOWN) if (k in f || ["current", "next"].includes(k)) front[k] = f[k];
+      Object.assign(front, JSON.parse(extraText || "{}"));
+      await api(`/api/projects/${p.slug}`, { method: "PUT", body: JSON.stringify({ front, body: p.body }) });
+      setDirty(false); status(`Saved ${p.slug}.md (not committed)`);
+      await loadProjects(p.slug);
+    } catch (e) { status(e.message, true); }
+  };
+
+  const editor = h("section", { class: "panel" },
+    h("div", { class: "row" }, h("h2", {}, `content/projects/${p.slug}.md`),
+      h("a", { class: "tight meta", href: `http://localhost:1313/cvportal/projects/${p.slug}/`, target: "_blank" }, "view (make serve)"),
+      h("button", { class: "btn primary tight", onclick: save }, "Save")),
+    h("label", {}, "Title"), h("input", { type: "text", value: f.title, oninput: e => { f.title = e.target.value; changed(); } }),
+    h("div", { class: "row" },
+      h("div", {}, h("label", {}, "Status"), h("select", { onchange: e => { f.status = e.target.value; changed(); } },
+        [...new Set([...STATUSES, f.status].filter(Boolean))].map(s => h("option", { value: s, selected: s === f.status ? "" : undefined }, s)))),
+      h("div", { class: "tight" }, h("label", {}, "Featured"), h("input", { type: "checkbox", checked: f.featured, onchange: e => { f.featured = e.target.checked; changed(); } })),
+      h("div", { class: "tight" }, h("label", {}, "Draft ", h("small", {}, "(hidden)")), h("input", { type: "checkbox", checked: f.draft, onchange: e => { f.draft = e.target.checked; changed(); } }))),
+    h("label", {}, "Summary ", h("small", {}, "card text and search description")), area(f.summary, v => { f.summary = v; changed(); }, 3),
+    h("label", {}, "Tech ", h("small", {}, "comma-separated")),
+    h("input", { type: "text", value: (f.tech || []).join(", "), oninput: e => { f.tech = e.target.value.split(",").map(s => s.trim()).filter(Boolean); changed(); } }),
+    h("label", {}, "Problem it addresses"), area(f.problem, v => { f.problem = v; changed(); }, 3),
+    h("label", {}, "Approach"), area(f.approach, v => { f.approach = v; changed(); }, 4),
+    h("label", {}, "Current"), listEditor(f.current, changed),
+    h("label", {}, "Next"), listEditor(f.next, changed),
+    h("label", {}, "Repository status"), h("input", { type: "text", value: f.repo_status, oninput: e => { f.repo_status = e.target.value; changed(); } }),
+    h("label", {}, "Body ", h("small", {}, "Markdown below the page's fields")), area(p.body, v => { p.body = v; changed(); }, 4),
+    h("label", {}, "Other fields ", h("small", {}, "aliases, built_by, merged_into, forgejo_repo, media… as JSON")),
+    area(extraText, v => { extraText = v; changed(); }, 3));
+
+  const x = p.facts;
+  const facts = h("aside", { class: "panel sticky" },
+    h("h2", {}, "Repo"),
+    x ? h("div", {},
+      h("div", { class: "meta" }, `${x.repo} · ${x.source} · ${x.kind}`),
+      h("div", {}, `${x.commits ?? "?"} commits${x.last_90d != null ? `, ${x.last_90d} in 90 days` : ""}`),
+      x.first ? h("div", {}, `${x.first} → ${x.last}`) : "",
+      x.languages.length ? h("div", { class: "meta" }, x.languages.join(" · ")) : "",
+      x.test_files != null ? h("div", { class: "meta" }, `${x.test_files} test files`) : "")
+      : h("div", { class: "meta" }, "No repo facts for this page (run make facts)."),
+    p.review ? h("details", { open: "" }, h("summary", {}, "Review notes (facts/review)"), h("pre", {}, p.review)) : "",
+    x && x.recent.length ? h("details", {}, h("summary", {}, "Recent commits"), h("pre", {}, x.recent.join("\n"))) : "",
+    x && x.readme ? h("details", {}, h("summary", {}, "README excerpt"), h("pre", {}, x.readme)) : "");
+
+  $("#main").replaceChildren(h("div", { class: "cols projects" }, list, editor, facts));
+}
+
+/* ---------- Resumes ---------- */
+let lib = null, pages = {}, vname = null;
+
+async function loadResumes() {
+  try {
+    const r = await api("/api/resume");
+    lib = r.library; pages = r.pages;
+    vname = vname && lib.variant[vname] ? vname : Object.keys(lib.variant)[0];
+    renderResumes();
+  } catch (e) { $("#main").replaceChildren(h("div", { class: "panel" }, e.message)); }
+}
+
+const entryById = id => lib.entry.find(e => e.id === id);
+const usedIn = itemId => Object.entries(lib.variant).filter(([, v]) => v.items.includes(itemId)).map(([n]) => n);
+const newId = (base, taken) => { base = base.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 20) || "entry"; let id = base, n = 2; while (taken.includes(id)) id = `${base}-${n++}`; return id; };
+
+function renderResumes() {
+  const v = lib.variant[vname], changed = () => setDirty(true), redraw = () => { changed(); renderResumes(); };
+  const isPublic = v.target.startsWith("content/");
+
+  const tabs = h("div", { class: "controls" },
+    Object.keys(lib.variant).map(n => h("button", { class: "btn" + (n === vname ? " primary" : ""), onclick: () => { vname = n; renderResumes(); } }, n)),
+    h("button", { class: "btn", onclick: () => {
+      const name = (prompt("New private resume variant, a copy of this one. Name (lowercase, dashes):") || "").trim();
+      if (!name) return;
+      if (!/^[a-z0-9][a-z0-9-]*$/.test(name) || lib.variant[name]) return alert("Use a new name with lowercase letters, digits and dashes.");
+      const copy = JSON.parse(JSON.stringify(v)); copy.target = `private/resumes/${name}/resume.md`; delete copy.page_title;
+      lib.variant[name] = copy; vname = name; redraw();
+    } }, "+ variant"));
+
+  const itemRow = (e, item) => {
+    const on = v.items.includes(item.id);
+    const mine = v.items.filter(id => e.item.some(i => i.id === id));
+    const pos = mine.indexOf(item.id);
+    const move = d => { const a = v.items.indexOf(mine[pos]), b = v.items.indexOf(mine[pos + d]); [v.items[a], v.items[b]] = [v.items[b], v.items[a]]; redraw(); };
+    return h("div", { class: "item" + (on ? "" : " off") },
+      h("input", { type: "checkbox", checked: on, title: "In this resume", onchange: ev => {
+        if (ev.target.checked) v.items.push(item.id); else v.items.splice(v.items.indexOf(item.id), 1); redraw(); } }),
+      h("div", {},
+        area(item.text, val => { item.text = val; changed(); }),
+        h("div", { class: "meta" }, `used in: ${usedIn(item.id).join(", ") || "none"}`,
+          item.checked === false ? h("span", { class: "flag" }, "unverified") : ""),
+        item.note ? h("p", { class: "note" }, item.note) : ""),
+      h("div", { class: "controls" },
+        on ? h("button", { class: "btn small", disabled: pos <= 0, onclick: () => move(-1) }, "↑") : "",
+        on ? h("button", { class: "btn small", disabled: pos < 0 || pos >= mine.length - 1, onclick: () => move(1) }, "↓") : "",
+        item.checked === false ? h("button", { class: "btn small", title: "Mark as confirmed true", onclick: () => { item.checked = true; redraw(); } }, "verified") : ""));
+  };
+
+  const entryCard = (section, e, i) => h("div", { class: "entry" },
+    h("div", { class: "row" },
+      h("strong", {}, e.style === "lines" ? `${e.title} (lines)` : e.title, e.checked === false ? h("span", { class: "flag" }, "unverified") : ""),
+      h("div", { class: "controls tight" },
+        h("button", { class: "btn small", disabled: i === 0, onclick: () => { const s = section.entries; [s[i - 1], s[i]] = [s[i], s[i - 1]]; redraw(); } }, "↑"),
+        h("button", { class: "btn small", disabled: i === section.entries.length - 1, onclick: () => { const s = section.entries; [s[i + 1], s[i]] = [s[i], s[i + 1]]; redraw(); } }, "↓"),
+        h("button", { class: "btn small", title: "Remove from this resume (stays in the library)", onclick: () => { section.entries.splice(i, 1); redraw(); } }, "✕"))),
+    e.note ? h("p", { class: "note" }, e.note) : "",
+    e.style !== "lines" ? h("div", { class: "row" },
+      h("div", {}, h("label", {}, "Title"), h("input", { type: "text", value: e.title, oninput: ev => { e.title = ev.target.value; changed(); } })),
+      h("div", {}, h("label", {}, "Dates ", h("small", {}, "right-aligned")), h("input", { type: "text", value: e.dates, oninput: ev => { e.dates = ev.target.value; changed(); } })),
+      h("div", {}, h("label", {}, "Where ", h("small", {}, "line under the title")), h("input", { type: "text", value: e.where, oninput: ev => { e.where = ev.target.value; changed(); } }))) : "",
+    h("div", { class: "meta" }, "Title, dates and item text are shared by every resume; the checkboxes are this resume's."),
+    e.item.map(item => itemRow(e, item)),
+    h("button", { class: "btn small", onclick: () => {
+      const id = newId(`${e.id}-${e.item.length + 1}`, lib.entry.flatMap(x => x.item.map(i => i.id)));
+      e.item.push({ id, text: "", checked: true, note: "" }); v.items.push(id); redraw(); } }, "+ item"));
+
+  const sectionBox = (s, si) => {
+    const others = lib.entry.filter(e => !s.entries.includes(e.id));
+    return h("div", { class: "section" },
+      h("div", { class: "row" },
+        h("input", { type: "text", value: s.heading, oninput: ev => { s.heading = ev.target.value; changed(); } }),
+        h("div", { class: "controls tight" },
+          h("button", { class: "btn small", disabled: si === 0, onclick: () => { const a = v.section; [a[si - 1], a[si]] = [a[si], a[si - 1]]; redraw(); } }, "↑"),
+          h("button", { class: "btn small", disabled: si === v.section.length - 1, onclick: () => { const a = v.section; [a[si + 1], a[si]] = [a[si], a[si + 1]]; redraw(); } }, "↓"),
+          h("button", { class: "btn small", onclick: () => { if (confirm(`Remove the ${s.heading} section from ${vname}?`)) { v.section.splice(si, 1); redraw(); } } }, "✕"))),
+      s.entries.map((id, i) => entryCard(s, entryById(id), i)),
+      h("select", { onchange: ev => {
+        const val = ev.target.value; ev.target.value = "";
+        if (val === "__new") {
+          const title = (prompt("Title of the new entry (a job, project, or 'Skills'):") || "").trim(); if (!title) return;
+          const style = confirm("Is it a block of lines, like skills or education? (Cancel = a heading with bullets)") ? "lines" : "heading";
+          const id = newId(title, lib.entry.map(x => x.id));
+          lib.entry.push({ id, style, title, dates: "", where: "", checked: true, note: "", item: [] });
+          s.entries.push(id);
+        } else if (val) s.entries.push(val);
+        redraw();
+      } },
+        h("option", { value: "" }, "Add an entry to this section…"),
+        others.map(e => h("option", { value: e.id }, `${e.title}${e.dates ? " · " + e.dates : ""}${e.checked === false ? " (unverified)" : ""}`)),
+        h("option", { value: "__new" }, "New entry…")));
+  };
+
+  const saveLib = async () => { await api("/api/resume", { method: "PUT", body: JSON.stringify(lib) }); setDirty(false); };
+  const preview = h("pre", {}, "…");
+  const result = h("div", {});
+  const refreshPreview = async () => { try { preview.textContent = await api(`/api/resume/preview/${vname}`); } catch (e) { preview.textContent = e.message; } };
+  const pageLine = n => {
+    const got = pages[n], want = lib.variant[n].pages || 1;
+    return h("div", {}, h("a", { href: `/pdf/${n}`, target: "_blank" }, n), ": ",
+      got == null ? h("span", { class: "meta" }, "not built") : h("span", { class: got > want ? "over" : "" }, `${got} page${got === 1 ? "" : "s"}`),
+      h("span", { class: "meta" }, ` (expects ${want})`));
+  };
+
+  const side = h("aside", { class: "panel sticky" },
+    h("div", { class: "controls" },
+      h("button", { class: "btn primary", onclick: async () => { try { await saveLib(); status("Library saved"); refreshPreview(); } catch (e) { status(e.message, true); } } }, "Save"),
+      h("button", { class: "btn", onclick: async () => {
+        try { await saveLib(); status("Building PDFs…"); const r = await api("/api/resume/build", { method: "POST" });
+          for (const [n, x] of Object.entries(r.pages)) pages[n] = x.pages;
+          status(r.ok ? "Built (files changed; not committed)" : "Build failed", !r.ok);
+          result.replaceChildren(h("details", {}, h("summary", {}, "Build log"), h("pre", {}, r.log)));
+          renderPages(); refreshPreview();
+        } catch (e) { status(e.message, true); } } }, "Save & build PDFs")),
+    h("div", { class: "pages" }), result,
+    h("h3", {}, `${vname}: composed Markdown`), h("div", { class: "meta" }, `→ ${v.target} (as last saved)`), preview);
+  const renderPages = () => $(".pages", side).replaceChildren(h("strong", {}, "PDFs"), ...Object.keys(lib.variant).map(pageLine));
+
+  const editor = h("section", { class: "panel" },
+    tabs,
+    h("p", { class: "meta" }, `${isPublic ? "Public: shown on the site and" : "Private:"} written to ${v.target}.`),
+    isPublic ? [h("label", {}, "Page title"), h("input", { type: "text", value: v.page_title, oninput: ev => { v.page_title = ev.target.value; changed(); } })] : "",
+    h("div", { class: "row" },
+      h("div", {}, h("label", {}, "Headline"), h("input", { type: "text", value: v.headline, oninput: ev => { v.headline = ev.target.value; changed(); } })),
+      h("div", {}, h("label", {}, "Contact fields"), h("input", { type: "text", value: v.contact, oninput: ev => { v.contact = ev.target.value; changed(); } })),
+      h("div", { class: "tight" }, h("label", {}, "Pages"), h("input", { type: "number", min: 1, max: 4, value: v.pages || 1, oninput: ev => { v.pages = Number(ev.target.value) || 1; changed(); } }))),
+    h("label", {}, "Summary"), area(v.summary, val => { v.summary = val; changed(); }, 3),
+    v.section.map(sectionBox),
+    h("button", { class: "btn", onclick: () => { const heading = (prompt("Section heading:") || "").trim(); if (heading) { v.section.push({ heading, entries: [] }); redraw(); } } }, "+ section"));
+
+  $("#main").replaceChildren(h("div", { class: "cols resumes" }, editor, side));
+  renderPages(); refreshPreview();
+}
+
+loadProjects().catch(e => $("#main").replaceChildren(h("div", { class: "panel" }, e.message)));
+</script>
+</body>
+</html>
