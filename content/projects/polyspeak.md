@@ -1,6 +1,6 @@
 ---
-title: "langquiz — Offline Language Learning App"
-aliases: ["/projects/language-quiz/"]
+title: "polyspeak — Offline Language Learning App"
+aliases: ["/projects/language-quiz/", "/projects/langquiz/"]
 status: "Active"
 summary: "A free, offline language-learning app covering 20 languages: picture-led beginner courses, alphabet and character lessons for ten writing systems, vocabulary and sentence quizzes built from Wiktionary, CC-CEDICT, JMdict, and Tatoeba data, and SM-2 spaced repetition. It runs as a self-hosted web app and is packaged for iOS and Android from the same source."
 tech: ["Python", "Flask", "JavaScript", "SQLite", "Docker", "PWA", "iOS", "Android", "pytest"]

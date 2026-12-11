@@ -67,10 +67,10 @@
     {
       "week_of": "Dec 7",
       "label": "Dec 7–11",
-      "hours": 28.9,
+      "hours": 31.0,
       "available_pct": 99.38,
       "stalled_min_per_hour": 0.37,
-      "restarts_per_hour": 0.59
+      "restarts_per_hour": 0.61
     }
   ]
 }

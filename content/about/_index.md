@@ -6,7 +6,7 @@ I work mostly in the space where systems have to stay up even when they really d
 
 Professionally, that’s Linux-based high-performance computing: Slurm, node triage, firmware and BIOS coordination, and small tools that make cluster behavior more visible. In practice most of my time goes to the hardware side: finding failed parts, replacing them, and seeing vendor RMAs through.
 
-On my own time I build similar things at smaller scale: a self-hosted LLM and generative-AI stack ([locallm](/cvportal/projects/locallm/)), a VPN-LAN router architecture ([vplan](/cvportal/projects/vplan/)), a skateboarding game ([Thrash](/cvportal/projects/thrash/)), and a [language quiz web app, langquiz](/cvportal/projects/langquiz/), for drilling العربية / 日本語 / русский / español and more. The common thread is repeatability and visibility.
+On my own time I build similar things at smaller scale: a self-hosted LLM and generative-AI stack ([locallm](/cvportal/projects/locallm/)), a VPN-LAN router architecture ([vplan](/cvportal/projects/vplan/)), a skateboarding game ([Thrash](/cvportal/projects/thrash/)), and a [language quiz web app, polyspeak](/cvportal/projects/polyspeak/), for drilling العربية / 日本語 / русский / español and more. The common thread is repeatability and visibility.
 
 ---
 

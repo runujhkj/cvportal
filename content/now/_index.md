@@ -17,8 +17,8 @@ Systems administration at the HPC Center at Mississippi State University: node t
 
 ## Home lab
 
-A ZimaBoard running a dual-NIC Debian router: LAN-wide VPN with per-device bypass, WireGuard remote access, Pi-hole DNS/DHCP, a private ACME CA for internal TLS, and single sign-on across self-hosted services including Forgejo, OpenWebUI, Immich, and [langquiz](/cvportal/projects/langquiz/), with Kopia and Time Machine backups. A separate NVIDIA GPU box runs the local model stack.
+A ZimaBoard running a dual-NIC Debian router: LAN-wide VPN with per-device bypass, WireGuard remote access, Pi-hole DNS/DHCP, a private ACME CA for internal TLS, and single sign-on across self-hosted services including Forgejo, OpenWebUI, Immich, and [polyspeak](/cvportal/projects/polyspeak/), with Kopia and Time Machine backups. A separate NVIDIA GPU box runs the local model stack.
 
 ## Learning
 
-Drilling Arabic, Japanese, Russian, and Spanish with [langquiz](/cvportal/projects/langquiz/): slowly and in parallel, which is probably not the fastest approach.
+Drilling Arabic, Japanese, Russian, and Spanish with [polyspeak](/cvportal/projects/polyspeak/): slowly and in parallel, which is probably not the fastest approach.

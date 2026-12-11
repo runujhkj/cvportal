@@ -49,7 +49,7 @@ Fox Chase Cancer Center, remote
 
 - Manages my home network's DNS, DHCP, per-device VPN bypass, WireGuard remote access and Authelia single sign-on, with TLS from a private certificate authority.
 
-### langquiz (vocabulary app)
+### polyspeak (vocabulary app)
 
 - Self-hosted Flask app for vocabulary practice in 20 languages, with spaced repetition.
 

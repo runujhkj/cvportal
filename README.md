@@ -167,8 +167,8 @@ the files.
 Project pages automatically show supported screenshots and short recordings
 dropped in `static/img/projects/<project-file-name>/`. The project file name is
 the Markdown file name without `.md`: for example, `myvm.md` uses
-`static/img/projects/myvm/`, and `langquiz.md` uses
-`static/img/projects/langquiz/`.
+`static/img/projects/myvm/`, and `polyspeak.md` uses
+`static/img/projects/polyspeak/`.
 
 ```yaml
 # Optional: add captions, custom alt text, or a video poster through front matter.
