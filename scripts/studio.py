@@ -99,10 +99,17 @@ def check_library(library):
     resume_compose.normalize(library)
     ids = [e["id"] for e in library["entry"]]
     items = [i["id"] for e in library["entry"] for i in e["item"]]
-    for kind, seen in (("entry", ids), ("item", items)):
+    tests = [x["id"] for x in library["selftest"]]
+    for kind, seen in (("entry", ids), ("item", items), ("self-test", tests)):
         dupes = {x for x in seen if seen.count(x) > 1}
         if dupes:
             raise ValueError(f"duplicate {kind} ids: {', '.join(sorted(dupes))}")
+    for x in library["selftest"]:
+        if x.get("status", "untested") not in ("untested", "passed", "failed"):
+            raise ValueError(f"self-test {x['id']}: status must be untested, passed or failed")
+    unknown = sorted({t for e in library["entry"] for i in e["item"] for t in i.get("tests", []) if t not in tests})
+    if unknown:
+        raise ValueError(f"items name unknown self-tests: {', '.join(unknown)}")
     for name, v in library["variant"].items():
         if not SLUG.match(name):
             raise ValueError(f"variant name {name!r}: use lowercase letters, digits and dashes")

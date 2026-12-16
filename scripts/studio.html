@@ -56,6 +56,16 @@
   .pages { margin: .5rem 0; }
   .pages .over { color: var(--bad); font-weight: 600; }
   .controls { display: flex; gap: .35rem; flex-wrap: wrap; }
+  .chip { display: inline-block; font-size: 11px; padding: 0 .35rem; border-radius: 4px; margin-left: .3rem; border: 1px solid var(--line); cursor: default; }
+  .chip.passed { background: var(--accent-soft); color: var(--accent); border-color: transparent; }
+  .chip.failed { background: var(--warn-soft); color: var(--bad); border-color: transparent; font-weight: 600; }
+  .chip.untested { color: var(--muted); }
+  .test { border: 1px solid var(--line); border-radius: 8px; padding: .6rem .7rem; margin: .5rem 0; }
+  .test.passed { border-left: 4px solid var(--accent); }
+  .test.failed { border-left: 4px solid var(--bad); }
+  .seg button { font: inherit; font-size: 12px; border: 1px solid var(--line); background: var(--panel); color: var(--text); padding: .15rem .55rem; cursor: pointer; }
+  .seg button:first-child { border-radius: 6px 0 0 6px; } .seg button:last-child { border-radius: 0 6px 6px 0; }
+  .seg button.on { background: var(--accent); color: var(--panel); border-color: var(--accent); }
 </style>
 </head>
 <body>
@@ -63,6 +73,7 @@
   <h1>cvportal studio</h1>
   <button class="tab on" data-tab="projects">Projects</button>
   <button class="tab" data-tab="resumes">Resumes</button>
+  <button class="tab" data-tab="tests">Self-tests</button>
   <span id="status"></span>
 </header>
 <main id="main"></main>
@@ -76,7 +87,7 @@ const h = (tag, attrs = {}, ...kids) => {
     else if (k === "checked" || k === "disabled") el[k] = !!v;
     else if (v !== undefined && v !== null && v !== false) el.setAttribute(k, v);
   }
-  for (const kid of kids.flat()) if (kid !== null && kid !== undefined && kid !== false) el.append(kid);
+  for (const kid of kids.flat(Infinity)) if (kid !== null && kid !== undefined && kid !== false) el.append(kid);
   return el;
 };
 const api = async (path, opts = {}) => {
@@ -102,7 +113,7 @@ document.querySelectorAll(".tab").forEach(b => b.addEventListener("click", () =>
   setDirty(false);
   tab = b.dataset.tab;
   document.querySelectorAll(".tab").forEach(x => x.classList.toggle("on", x === b));
-  tab === "projects" ? loadProjects() : loadResumes();
+  ({ projects: loadProjects, resumes: loadResumes, tests: loadTests })[tab]();
 }));
 
 /* ---------- Projects ---------- */
@@ -197,14 +208,27 @@ function renderProjects() {
 /* ---------- Resumes ---------- */
 let lib = null, pages = {}, vname = null;
 
-async function loadResumes() {
-  try {
-    const r = await api("/api/resume");
-    lib = r.library; pages = r.pages;
-    vname = vname && lib.variant[vname] ? vname : Object.keys(lib.variant)[0];
-    renderResumes();
-  } catch (e) { $("#main").replaceChildren(h("div", { class: "panel" }, e.message)); }
+async function loadLibrary() {
+  const r = await api("/api/resume");
+  lib = r.library; pages = r.pages;
+  lib.selftest = lib.selftest || [];
+  vname = vname && lib.variant[vname] ? vname : Object.keys(lib.variant)[0];
 }
+async function loadResumes() {
+  try { await loadLibrary(); renderResumes(); }
+  catch (e) { $("#main").replaceChildren(h("div", { class: "panel" }, e.message)); }
+}
+
+/* Self-tests: an item is "pending" until every test it names has passed. */
+const testById = id => lib.selftest.find(x => x.id === id);
+const testStatus = id => testById(id)?.status || "untested";
+const pendingTests = item => (item.tests || []).filter(id => testStatus(id) !== "passed");
+const testChips = item => (item.tests || []).map(id => {
+  const x = testById(id), s = testStatus(id);
+  return h("span", { class: `chip ${s}`, title: x ? `${x.topic}: ${s}` : "unknown test" }, `${id} ${s === "passed" ? "✓" : s === "failed" ? "✗" : "?"}`);
+});
+const allItems = () => lib.entry.flatMap(e => e.item.map(i => ({ e, i })));
+const pendingIn = n => allItems().filter(({ i }) => lib.variant[n].items.includes(i.id) && pendingTests(i).length);
 
 const entryById = id => lib.entry.find(e => e.id === id);
 const usedIn = itemId => Object.entries(lib.variant).filter(([, v]) => v.items.includes(itemId)).map(([n]) => n);
@@ -235,7 +259,12 @@ function renderResumes() {
       h("div", {},
         area(item.text, val => { item.text = val; changed(); }),
         h("div", { class: "meta" }, `used in: ${usedIn(item.id).join(", ") || "none"}`,
-          item.checked === false ? h("span", { class: "flag" }, "unverified") : ""),
+          item.checked === false ? h("span", { class: "flag" }, "unverified") : "",
+          pendingTests(item).length ? h("span", { class: "flag" }, "test pending") : "",
+          " · tests:", testChips(item),
+          h("input", { type: "text", value: (item.tests || []).join(", "), placeholder: "e.g. d7, p1", title: "Self-test ids that back this item",
+            style: "width: 9rem; margin-left: .4rem; padding: .05rem .3rem; font-size: 12px",
+            onchange: ev => { item.tests = ev.target.value.split(",").map(s => s.trim().toLowerCase()).filter(Boolean); redraw(); } })),
         item.note ? h("p", { class: "note" }, item.note) : ""),
       h("div", { class: "controls" },
         on ? h("button", { class: "btn small", disabled: pos <= 0, onclick: () => move(-1) }, "↑") : "",
@@ -314,7 +343,8 @@ function renderResumes() {
 
   const editor = h("section", { class: "panel" },
     tabs,
-    h("p", { class: "meta" }, `${isPublic ? "Public: shown on the site and" : "Private:"} written to ${v.target}.`),
+    h("p", { class: "meta" }, `${isPublic ? "Public: shown on the site and" : "Private:"} written to ${v.target}.`,
+      pendingIn(vname).length ? h("span", { class: "flag" }, `${pendingIn(vname).length} shown items wait on a self-test`) : ""),
     isPublic ? [h("label", {}, "Page title"), h("input", { type: "text", value: v.page_title, oninput: ev => { v.page_title = ev.target.value; changed(); } })] : "",
     h("div", { class: "row" },
       h("div", {}, h("label", {}, "Headline"), h("input", { type: "text", value: v.headline, oninput: ev => { v.headline = ev.target.value; changed(); } })),
@@ -326,6 +356,60 @@ function renderResumes() {
 
   $("#main").replaceChildren(h("div", { class: "cols resumes" }, editor, side));
   renderPages(); refreshPreview();
+}
+
+/* ---------- Self-tests ---------- */
+async function loadTests() {
+  try { await loadLibrary(); renderTests(); }
+  catch (e) { $("#main").replaceChildren(h("div", { class: "panel" }, e.message)); }
+}
+
+function renderTests() {
+  const changed = () => setDirty(true), redraw = () => { changed(); renderTests(); };
+  const today = new Date().toISOString().slice(0, 10);
+  const backs = id => allItems().filter(({ i }) => (i.tests || []).includes(id));
+  const count = s => lib.selftest.filter(x => (x.status || "untested") === s).length;
+
+  const card = x => {
+    const items = backs(x.id), s = x.status || "untested";
+    return h("div", { class: `test ${s}` },
+      h("div", { class: "row" },
+        h("strong", {}, `${x.id} · `, h("input", { type: "text", value: x.topic, style: "width: auto; display: inline-block; font-weight: 600", oninput: ev => { x.topic = ev.target.value; changed(); } })),
+        h("div", { class: "seg tight" }, ["untested", "passed", "failed"].map(st =>
+          h("button", { class: st === s ? "on" : "", onclick: () => { x.status = st; x.date = st === "untested" ? "" : today; redraw(); } }, st))),
+        h("span", { class: "meta tight" }, x.date || "")),
+      area(x.question, val => { x.question = val; changed(); }, 2),
+      h("label", {}, "Your notes ", h("small", {}, "what you missed, what to study; never printed")),
+      area(x.note, val => { x.note = val; changed(); }, 1),
+      h("details", {}, h("summary", { class: "meta" }, `Backs ${items.length} resume item${items.length === 1 ? "" : "s"}`),
+        items.map(({ e, i }) => h("div", { class: "meta" }, `${e.title} → ${i.id} (${usedIn(i.id).join(", ") || "in no resume"}): ${i.text.slice(0, 110)}${i.text.length > 110 ? "…" : ""}`))));
+  };
+
+  const groups = [...new Set(lib.selftest.map(x => x.group || ""))];
+  const editor = h("section", { class: "panel" },
+    h("div", { class: "row" }, h("h2", {}, "Self-tests"),
+      h("button", { class: "btn primary tight", onclick: async () => {
+        try { await api("/api/resume", { method: "PUT", body: JSON.stringify(lib) }); setDirty(false); status("Library saved"); renderTests(); }
+        catch (e) { status(e.message, true); } } }, "Save")),
+    h("p", { class: "meta" }, "Answer each cold: no notes, search or LLM. Hands-on ones have to run, and you have to be able to explain every line. Pass keeps the claim; fail means study it or take it off. Marking one sets today's date."),
+    groups.map(g => [h("h3", {}, g || "Other"), lib.selftest.filter(x => (x.group || "") === g).map(card)]),
+    h("button", { class: "btn", onclick: () => {
+      const topic = (prompt("Topic of the new self-test:") || "").trim(); if (!topic) return;
+      lib.selftest.push({ id: newId(topic, lib.selftest.map(x => x.id)), group: "Added", topic, question: "", status: "untested", date: "", note: "" }); redraw();
+    } }, "+ self-test"));
+
+  const side = h("aside", { class: "panel sticky" },
+    h("h2", {}, "Progress"),
+    h("div", {}, `${count("passed")} passed · ${count("failed")} failed · ${count("untested")} untested`),
+    h("h3", {}, "Resume items waiting on a test"),
+    Object.keys(lib.variant).map(n => {
+      const waiting = pendingIn(n);
+      return h("details", {}, h("summary", {}, `${n}: ${waiting.length} of ${lib.variant[n].items.length}`),
+        waiting.map(({ e, i }) => h("div", { class: "meta" }, `${pendingTests(i).join(", ")} → ${e.title}: ${i.text.slice(0, 80)}${i.text.length > 80 ? "…" : ""}`)));
+    }),
+    h("p", { class: "meta" }, "Link items to tests on the Resumes tab (the small tests box under each item)."));
+
+  $("#main").replaceChildren(h("div", { class: "cols resumes" }, editor, side));
 }
 
 loadProjects().catch(e => $("#main").replaceChildren(h("div", { class: "panel" }, e.message)));

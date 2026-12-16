@@ -28,6 +28,16 @@ Library shape (TOML):
     text = "Diagnose and repair ..."
     checked = true
     note = ""
+    tests = ["d1", "d7"]         # optional: self-tests that back this item (see [[selftest]])
+
+  [[selftest]]                   # a question to answer cold before keeping a claim
+  id = "d1"                      # unique; items list these ids in `tests`
+  group = "Day job"
+  topic = "Slurm node handling"
+  question = "..."
+  status = "untested"            # untested | passed | failed (the studio flags items whose tests aren't all passed)
+  date = ""                      # when you last took it
+  note = ""                      # what you got wrong, what to study
 
   [variant.hpc]
   target = "content/resume-hpc/_index.md"
@@ -59,6 +69,7 @@ def normalize(library):
     """Fill in what a hand-edited or freshly saved library may leave out."""
     library.setdefault("entry", [])
     library.setdefault("variant", {})
+    library.setdefault("selftest", [])
     for e in library["entry"]:
         e.setdefault("item", [])
     for v in library["variant"].values():
@@ -134,7 +145,7 @@ def _toml_value(value):
 
 
 def dumps(library):
-    """The library as TOML, in a fixed layout: entries first, then variants."""
+    """The library as TOML, in a fixed layout: entries, then self-tests, then variants."""
     out = ["# Resume library: every entry and item you might use, and each resume variant's",
            "# choices. Edit with `make studio` or by hand; see scripts/resume_compose.py.", ""]
     for e in library.get("entry", []):
@@ -142,6 +153,10 @@ def dumps(library):
         out += [f"{k} = {_toml_value(v)}" for k, v in e.items() if k != "item"]
         for item in e.get("item") or []:
             out += ["", "  [[entry.item]]"] + [f"  {k} = {_toml_value(v)}" for k, v in item.items()]
+        out.append("")
+    for test in library.get("selftest", []):
+        out.append("[[selftest]]")
+        out += [f"{k} = {_toml_value(v)}" for k, v in test.items()]
         out.append("")
     for name, v in library.get("variant", {}).items():
         out.append(f"[variant.{json.dumps(name)}]")

@@ -50,6 +50,10 @@ A local editor at http://127.0.0.1:1314 (this machine only; Ctrl-C stops it):
   Text edits are shared by every variant. Items marked *unverified* (like the June 2026
   resume's material) are offered but never switched on for you. "Save & build PDFs" writes
   every variant and reports its page count.
+- **Self-tests**: questions to answer cold before keeping a claim, stored in the same
+  library (`[[selftest]]`). Each resume item can name the tests that back it; an item is
+  flagged *test pending* until all of them are marked passed, and the side panel lists, per
+  variant, which shown items are still waiting.
 
 ## Resume Workflow
 Every resume is composed from `private/resumes/library.toml` (see Studio) into one
