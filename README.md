@@ -1,7 +1,37 @@
 # CV Portal
 
-Static personal site built with Hugo. Content lives in Markdown, templates in Hugo
-layouts, and assets in `static/`. The site deploys to GitHub Pages via CI.
+Jack Hannon's job-hunting workbench. It holds three things:
+
+- **A public site.** A Hugo portfolio of resumes, project pages, and about, now and contact
+  pages, deployed to GitHub Pages at https://runujhkj.github.io/cvportal/.
+- **Private paperwork.** Every resume variant and cover letter as PDFs, and a tracker for
+  the jobs you're applying to.
+- **Fact-checking tools.** Scripts that read your other repos so the site and resumes
+  describe what's actually there, plus self-tests for the claims on your resumes.
+
+Run `make` (or `make help`) for this list in the terminal.
+
+## What It Does
+
+| Task | Command | Writes |
+|---|---|---|
+| Edit project pages, resumes and self-tests in the browser | `make studio` | `content/projects/*.md`, `private/resumes/library.toml` |
+| Preview the site locally | `make serve` | nothing (http://localhost:1313/cvportal/) |
+| Compose every resume's Markdown from the library | `make compose` | `content/resume*/_index.md`, `private/resumes/<variant>/resume.md` |
+| Build every resume PDF | `make resumes` | `static/resume/<variant>/`, `private/resumes/<variant>/` |
+| Build resume PDFs with your postal address, for sending | `make share-resumes` | `private/share/<variant>/` |
+| Save a job posting you're weighing | `make save COMPANY=… TITLE=… LINK=…` | `private/applications/<company>/<title>/job.toml` |
+| Start a cover letter | `make letter COMPANY=… TITLE=…` | the same folder, with `letter.md` |
+| Build every cover letter PDF | `make letters` | `<Name>-Cover-Letter.pdf` beside each `letter.md` |
+| Show the application tracker | `make applications` | `private/applications/INDEX.md` |
+| Find repos with no project page, or whose page has fallen behind | `make scan` | nothing (prints a report) |
+| Collect facts about every repo | `make facts` | `facts/` |
+| Refresh the data the site shows (last-active dates, vplan tunnel chart) | `make site-data` | `data/*.json` |
+| Check the Forgejo token | `make forgejo-check` | nothing |
+| Publish the site | push `main` | GitHub Pages, via CI |
+
+Everything under `private/` and `facts/` stays on this Mac: none of it is tracked or published.
+The sections below cover each task in detail.
 
 ## Requirements
 - Hugo 0.168.0, the version CI pins in `.github/workflows/hugo.yml`.

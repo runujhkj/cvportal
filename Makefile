@@ -1,6 +1,23 @@
-.PHONY: compose resumes share-resumes studio save letter letters applications serve scan facts site-data forgejo-check
+.PHONY: help compose resumes share-resumes studio save letter letters applications serve scan facts site-data forgejo-check
 
 HTML2PDF := build/html2pdf
+
+# `make` alone prints the task list. Details: README.md, "What It Does".
+help:
+	@echo "cvportal tasks (details in README.md):"
+	@echo "  make studio          edit project pages, resumes and self-tests at http://127.0.0.1:1314"
+	@echo "  make serve           preview the site at http://localhost:1313/cvportal/"
+	@echo "  make compose         write each resume's Markdown from private/resumes/library.toml"
+	@echo "  make resumes         compose, then build every resume PDF"
+	@echo "  make share-resumes   the same PDFs with your postal address, into private/share/"
+	@echo "  make save COMPANY=.. TITLE=.. LINK=..   save a posting you're weighing"
+	@echo "  make letter COMPANY=.. TITLE=..         start a cover letter"
+	@echo "  make letters         build every cover letter PDF"
+	@echo "  make applications    application tracker (also writes private/applications/INDEX.md)"
+	@echo "  make scan            repos with missing or stale project pages"
+	@echo "  make facts           collect repo facts into facts/"
+	@echo "  make site-data       refresh data/*.json for the site (run make facts first)"
+	@echo "  make forgejo-check   test the Forgejo token"
 
 $(HTML2PDF): print/html2pdf.swift
 	mkdir -p build && swiftc -O $< -o $@
