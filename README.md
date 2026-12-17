@@ -49,7 +49,7 @@ Everything in the repo, and what writes it. Folders marked *ignored* are local o
 | `data/` | `contact.toml` (contact details; the one place to change them), `project_activity.json` and `vplan_tunnel.json` (public site data). | you; `make site-data` writes the two JSON files |
 | `print/` | The PDF look and printer: `resume.css`, `letter.css` (layered on it for cover letters), `html2pdf.swift`. Not published. | you |
 | `scripts/` | `studio.py` and `studio.html` (the editor), `resume_compose.py` (resume library), `frontmatter.py` (page front matter), `build_resumes.sh` and `expand_contact.py` (resumes), `letters.py` (cover letters and tracker), `collect_facts.py`, `scan_projects.py`, `site_data.py` and `forgejo.py` (project tooling). | you |
-| `private/` *ignored* | `contact.toml` (postal address), `resumes/library.toml` (the resume library), `resumes/<variant>/resume.md` with its PDF beside it, `share/<variant>/` (resumes with the address), `applications/<company>/<title>/` (one folder per cover letter). | you; the `make` targets write the PDFs and `applications/INDEX.md` |
+| `private/` *ignored* | `contact.toml` (postal address), `resumes/library.toml` (the resume library), `resumes/<variant>/resume.md` with its PDF beside it, `share/<variant>/` (resumes with the address), `applications/<company>/<title>/` (one folder per posting or cover letter), `applications/conditions.toml` (your ranked job conditions), `notes/` (handoffs and audits from other tools). | you; the `make` targets write the PDFs and `applications/INDEX.md` |
 | `facts/` *ignored* | Per-repo facts and `DIGEST.md`, from private repos; `review/<page>.md` notes comparing a page with its repo. | `make facts`; review notes by hand or an agent |
 | `build/` *ignored* | `html2pdf`, compiled from `print/html2pdf.swift`. | `make` |
 | `public/` *ignored* | The built site. | `hugo` |
@@ -155,6 +155,13 @@ to drafted. Track each application in its `job.toml`: status (saved, drafted, ap
 interviewing, offer, rejected, withdrawn), date applied, which resume you sent,
 the posting link, a named recipient, and notes. Name, signature and file name come from
 `data/contact.toml`.
+
+Postings are scored against your job conditions, ranked in
+`private/applications/conditions.toml` (written with a default order the first time the
+tracker runs; reorder it and change the weights to suit). In each `job.toml`, list the
+conditions a posting fails in `fails` and the ones it doesn't state in `unclear`. Its cost
+is the failed weights plus half the unclear ones; the tracker sorts lowest cost first and
+shows which conditions each posting misses.
 
 ## Finding Stale or Missing Project Pages
 ```bash
