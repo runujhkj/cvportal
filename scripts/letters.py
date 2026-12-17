@@ -59,10 +59,8 @@ id = "remote"
 label = "Remote"
 weight = 2
 
-[[condition]]
-id = "no-clearance"
-label = "No security clearance"
-weight = 1
+# Not scored: postings that need a security clearance are ruled out entirely, so don't
+# save them. Add it back as a condition if that ever changes.
 '''
 
 
